@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Penilaian Sumatif Akhir Semester (PSAS) - PJOK Kelas 6</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Plus Jakarta Sans untuk tampilan ceria namun mudah dibaca -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- jsPDF & jsPDF-AutoTable untuk fitur Download PDF dengan Tabel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef3c7 50%, #fce7f3 100%);
+            min-height: 100vh;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Animasi melayang lembut */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-slate-900">
+
+    <!-- ==================== NOTIFIKASI / TOAST MESSAGE BOX ==================== -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ==================== MODAL KONFIRMASI CUSTOM ==================== -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-amber-400 transform transition-all scale-95 opacity-0" id="modal-box">
+            <div class="w-16 h-16 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center text-3xl mx-auto mb-4">
+                <i id="modal-icon" class="fas fa-question-circle"></i>
+            </div>
+            <h3 id="modal-title" class="text-2xl font-bold text-center text-slate-800 mb-2">Konfirmasi</h3>
+            <p id="modal-desc" class="text-center text-slate-600 mb-6 text-sm leading-relaxed"></p>
+            <div class="flex gap-3 justify-center" id="modal-actions">
+                <button onclick="closeModal()" class="flex-1 py-3 px-4 rounded-2xl font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Batal</button>
+                <button id="modal-confirm-btn" class="flex-1 py-3 px-4 rounded-2xl font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-lg shadow-emerald-500/30 transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 1. HALAMAN LOGIN / DATA PRIBADI SISWA ==================== -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 py-8">
+        <div class="max-w-xl w-full bg-white/95 backdrop-blur-md rounded-[2rem] shadow-2xl border-4 border-sky-400 overflow-hidden">
+            <!-- Header Banner Ceria -->
+            <div class="bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-500 p-6 sm:p-8 text-center text-white relative overflow-hidden">
+                <div class="absolute -top-6 -left-6 w-24 h-24 bg-white/10 rounded-full"></div>
+                <div class="absolute -bottom-8 -right-8 w-32 h-32 bg-white/10 rounded-full"></div>
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-400 text-slate-900 text-3xl shadow-lg mb-3 animate-float">
+                    <i class="fas fa-medal"></i>
+                </div>
+                <span class="block text-xs sm:text-sm font-bold uppercase tracking-widest text-amber-200 mb-1">Ujian Berbasis Komputer</span>
+                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Penilaian Sumatif Akhir Semester (PSAS)</h1>
+                <p class="text-sky-100 mt-1 text-sm sm:text-base font-medium">Mata Pelajaran: PJOK • Kelas VI (Enam)</p>
+            </div>
+
+            <!-- Form Data Pribadi -->
+            <form id="student-form" class="p-6 sm:p-8 space-y-5">
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+                    <i class="fas fa-info-circle text-amber-500 text-xl mt-0.5"></i>
+                    <div class="text-xs sm:text-sm text-amber-900">
+                        <p class="font-bold">Petunjuk Sebelum Mulai:</p>
+                        <p>Lengkapi data dirimu dengan benar. Waktu pengerjaan adalah <strong>90 Menit</strong> untuk <strong>30 Soal Pilihan Ganda</strong>.</p>
+                    </div>
+                </div>
+
+                <!-- Nama Siswa -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1.5">
+                        <i class="fas fa-user-graduate text-sky-500 mr-1.5"></i> Nama Lengkap Siswa <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" id="input-nama" required placeholder="Contoh: Budi Santoso"
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/20 outline-none transition font-medium text-slate-800 bg-slate-50 focus:bg-white">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- No Absen -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">
+                            <i class="fas fa-list-ol text-purple-500 mr-1.5"></i> Nomor Absen <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="number" id="input-absen" required min="1" max="60" placeholder="Contoh: 12"
+                            class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/20 outline-none transition font-medium text-slate-800 bg-slate-50 focus:bg-white">
+                    </div>
+
+                    <!-- Kelas -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">
+                            <i class="fas fa-school text-emerald-500 mr-1.5"></i> Kelas <span class="text-rose-500">*</span>
+                        </label>
+                        <select id="input-kelas" required
+                            class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 outline-none transition font-medium text-slate-800 bg-slate-50 focus:bg-white">
+                            <option value="">-- Pilih Kelas --</option>
+                            <option value="VI - A">Kelas VI - A</option>
+                            <option value="VI - B">Kelas VI - B</option>
+                            <option value="VI - C">Kelas VI - C</option>
+                            <option value="VI - D">Kelas VI - D</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tanggal & Waktu Ujian Realtime -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1.5">
+                        <i class="fas fa-calendar-alt text-rose-500 mr-1.5"></i> Tanggal & Waktu Ujian (Realtime)
+                    </label>
+                    <div class="w-full px-4 py-3 rounded-2xl border-2 border-dashed border-sky-300 bg-sky-50/70 text-sky-900 font-semibold flex items-center justify-between text-sm">
+                        <span id="realtime-clock">Memuat waktu...</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-xs font-bold animate-pulse">LIVE</span>
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-4 px-6 rounded-2xl font-display font-bold text-lg text-white bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 shadow-xl shadow-orange-500/30 transform hover:-translate-y-0.5 active:translate-y-0 transition flex items-center justify-center gap-2">
+                    <span>MULAI MENGERJAKAN SOAL</span>
+                    <i class="fas fa-rocket"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 2. HALAMAN PENGERJAAN UJIAN ==================== -->
+    <div id="exam-screen" class="hidden min-h-screen flex flex-col">
+        <!-- Top Bar Sticky -->
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b-4 border-sky-400 shadow-md px-4 py-3">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+                <!-- Info Judul & Siswa -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center text-xl shadow-md">
+                        <i class="fas fa-running"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-base sm:text-lg text-slate-800 leading-tight">PSAS PJOK Kelas 6</h1>
+                        <p class="text-xs text-slate-500 font-medium" id="header-student-info">Siswa • Absen • Kelas</p>
+                    </div>
+                </div>
+
+                <!-- Timer 90 Menit -->
+                <div class="flex items-center gap-3">
+                    <div id="timer-box" class="flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-indigo-50 border-2 border-indigo-200 text-indigo-700 font-bold shadow-sm">
+                        <i class="fas fa-stopwatch text-xl text-indigo-500"></i>
+                        <div>
+                            <span class="block text-[10px] uppercase tracking-wider text-indigo-400 leading-none">Sisa Waktu</span>
+                            <span id="timer-display" class="text-base sm:text-lg font-mono tracking-wider">90:00</span>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Buka Navigasi Soal di Mobile -->
+                    <button onclick="toggleMobileNav()" class="lg:hidden p-3 rounded-2xl bg-amber-400 text-slate-900 font-bold shadow-md flex items-center gap-1.5">
+                        <i class="fas fa-th"></i>
+                        <span class="text-xs hidden sm:inline">Daftar Soal</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Layout: Soal Kiri, Navigasi Nomor Kanan -->
+        <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Kolom Kiri: Area Soal (8 Kolom) -->
+            <div class="lg:col-span-8 space-y-5">
+                <!-- Card Soal -->
+                <div class="bg-white rounded-[2rem] shadow-xl border-4 border-indigo-100 p-5 sm:p-8 relative overflow-hidden">
+                    <!-- Badge Nomor & Status -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b-2 border-slate-100">
+                        <div class="flex items-center gap-2.5">
+                            <span id="question-number-badge" class="px-4 py-1.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-display font-bold text-base sm:text-lg shadow-sm">
+                                Soal No. 1
+                            </span>
+                            <span class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-500">Pilihan Ganda</span>
+                        </div>
+                        <div id="question-status-pill" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-100 text-slate-500">
+                            Belum Dijawab
+                        </div>
+                    </div>
+
+                    <!-- Konten Pertanyaan & Gambar -->
+                    <div id="question-content" class="space-y-4">
+                        <!-- Diisi via JavaScript -->
+                    </div>
+
+                    <!-- Pilihan Jawaban A, B, C, D -->
+                    <div id="options-container" class="mt-6 space-y-3">
+                        <!-- Diisi via JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Bar Kontrol Bawah: Sebelumnya, Ragu-ragu, Selanjutnya -->
+                <div class="bg-white rounded-3xl shadow-lg border-2 border-slate-100 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <button id="btn-prev" onclick="prevQuestion()"
+                        class="px-5 py-3 rounded-2xl font-bold text-sm sm:text-base bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-2">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>Sebelumnya</span>
+                    </button>
+
+                    <!-- Tombol Ragu-Ragu -->
+                    <button id="btn-doubt" onclick="toggleDoubt()"
+                        class="px-5 py-3 rounded-2xl font-bold text-sm sm:text-base border-2 border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-700 transition flex items-center gap-2 shadow-sm">
+                        <i id="doubt-icon" class="far fa-square"></i>
+                        <span>Ragu-ragu</span>
+                    </button>
+
+                    <button id="btn-next" onclick="nextQuestion()"
+                        class="px-5 py-3 rounded-2xl font-bold text-sm sm:text-base bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white shadow-md shadow-sky-500/25 transition flex items-center gap-2">
+                        <span>Selanjutnya</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Panel Navigasi Nomor Soal & Tombol Selesai (4 Kolom) -->
+            <aside id="nav-sidebar" class="hidden lg:block lg:col-span-4 bg-white rounded-[2rem] shadow-xl border-4 border-amber-200 p-5 sm:p-6 sticky top-24">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+                        <i class="fas fa-th-large text-amber-500"></i> Navigasi Soal
+                    </h2>
+                    <button onclick="toggleMobileNav()" class="lg:hidden text-slate-400 hover:text-slate-700 text-xl">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <!-- Ringkasan Status -->
+                <div class="grid grid-cols-3 gap-2 mb-4 text-center">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2">
+                        <span id="count-answered" class="block font-display font-bold text-lg text-emerald-600">0</span>
+                        <span class="text-[11px] font-semibold text-emerald-800">Sudah</span>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-2">
+                        <span id="count-doubt" class="block font-display font-bold text-lg text-amber-600">0</span>
+                        <span class="text-[11px] font-semibold text-amber-800">Ragu</span>
+                    </div>
+                    <div class="bg-slate-100 border border-slate-200 rounded-2xl p-2">
+                        <span id="count-unanswered" class="block font-display font-bold text-lg text-slate-600">30</span>
+                        <span class="text-[11px] font-semibold text-slate-700">Belum</span>
+                    </div>
+                </div>
+
+                <!-- Grid 30 Nomor Soal -->
+                <div id="question-grid" class="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-2 mb-5 max-h-[320px] overflow-y-auto p-1">
+                    <!-- Tombol 1-30 diisi via JavaScript -->
+                </div>
+
+                <!-- Legenda Warna -->
+                <div class="flex flex-wrap gap-3 text-xs text-slate-600 mb-5 pt-3 border-t border-slate-100">
+                    <div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span> Sudah dijawab</div>
+                    <div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-amber-400 inline-block"></span> Ragu-ragu</div>
+                    <div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-slate-200 inline-block"></span> Belum dijawab</div>
+                </div>
+
+                <!-- Tombol Selesai Ujian (Terkunci jika belum 30 soal dijawab) -->
+                <div class="space-y-2">
+                    <button id="btn-finish-exam" onclick="attemptFinishExam()"
+                        class="w-full py-3.5 px-4 rounded-2xl font-display font-bold text-base transition flex items-center justify-center gap-2 shadow-lg">
+                        <i id="finish-icon" class="fas fa-lock"></i>
+                        <span id="finish-text">Selesai Ujian (0/30)</span>
+                    </button>
+                    <p id="finish-hint" class="text-xs text-center text-rose-500 font-medium">
+                        *Jawab semua 30 soal untuk membuka tombol Selesai.
+                    </p>
+                </div>
+            </aside>
+
+        </main>
+    </div>
+
+    <!-- ==================== 3. HALAMAN HASIL UJIAN (ALA GOOGLE FORM LENGKAP) ==================== -->
+    <div id="result-screen" class="hidden min-h-screen py-8 px-4">
+        <div class="max-w-4xl mx-auto space-y-6">
+            
+            <!-- Header Kartu Skor Ala Google Form -->
+            <div class="bg-white rounded-[2rem] shadow-2xl border-t-[12px] border-purple-600 overflow-hidden">
+                <div class="p-6 sm:p-8">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b-2 border-slate-100">
+                        <div>
+                            <span class="inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-bold uppercase tracking-wider mb-2">
+                                Laporan Hasil Evaluasi
+                            </span>
+                            <h1 class="text-2xl sm:text-3xl font-bold text-slate-800">Penilaian Sumatif Akhir Semester (PSAS)</h1>
+                            <p class="text-slate-500 font-medium mt-1">Mata Pelajaran PJOK • Kelas VI</p>
+                        </div>
+
+                        <!-- Kotak Nilai Akhir -->
+                        <div class="bg-gradient-to-br from-purple-600 to-indigo-600 text-white rounded-3xl p-5 text-center min-w-[170px] shadow-xl shadow-purple-500/30">
+                            <span class="block text-xs uppercase tracking-widest text-purple-200 font-bold">Total Nilai</span>
+                            <div class="text-4xl sm:text-5xl font-display font-bold my-1" id="result-score-100">100</div>
+                            <span class="text-xs bg-white/20 px-3 py-0.5 rounded-full font-semibold" id="result-raw-score">Benar: 30 / 30</span>
+                        </div>
+                    </div>
+
+                    <!-- Identitas Siswa -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 py-5 border-b-2 border-slate-100 text-sm">
+                        <div class="bg-slate-50 p-3.5 rounded-2xl">
+                            <span class="block text-xs text-slate-400 font-bold uppercase">Nama Siswa</span>
+                            <span class="font-bold text-slate-800 text-base" id="res-nama">-</span>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-2xl">
+                            <span class="block text-xs text-slate-400 font-bold uppercase">No. Absen</span>
+                            <span class="font-bold text-slate-800 text-base" id="res-absen">-</span>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-2xl">
+                            <span class="block text-xs text-slate-400 font-bold uppercase">Kelas</span>
+                            <span class="font-bold text-slate-800 text-base" id="res-kelas">-</span>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-2xl">
+                            <span class="block text-xs text-slate-400 font-bold uppercase">Waktu Selesai</span>
+                            <span class="font-bold text-slate-800 text-xs sm:text-sm" id="res-tanggal">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Statistik Ringkas & Tombol Download PDF -->
+                    <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="px-4 py-2 rounded-2xl bg-emerald-100 text-emerald-800 font-bold text-sm flex items-center gap-2">
+                                <i class="fas fa-check-circle text-emerald-600"></i> Benar: <span id="stat-correct">0</span>
+                            </span>
+                            <span class="px-4 py-2 rounded-2xl bg-rose-100 text-rose-800 font-bold text-sm flex items-center gap-2">
+                                <i class="fas fa-times-circle text-rose-600"></i> Salah: <span id="stat-wrong">0</span>
+                            </span>
+                            <span class="px-4 py-2 rounded-2xl bg-sky-100 text-sky-800 font-bold text-sm flex items-center gap-2">
+                                <i class="fas fa-award text-sky-600"></i> Predikat: <span id="stat-grade">-</span>
+                            </span>
+                        </div>
+
+                        <button onclick="downloadPDF()"
+                            class="w-full sm:w-auto px-6 py-3.5 rounded-2xl font-display font-bold text-white bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 shadow-lg shadow-rose-500/30 transition flex items-center justify-center gap-2.5">
+                            <i class="fas fa-file-pdf text-xl"></i>
+                            <span>Download Hasil PDF</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Judul Bagian Pembahasan Lengkap (Google Form Style) -->
+            <div class="flex items-center justify-between px-2">
+                <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fas fa-clipboard-check text-purple-600"></i> Tinjauan Lengkap Jawaban & Kunci Jawaban
+                </h2>
+                <span class="text-xs font-bold text-slate-500 bg-white px-3 py-1.5 rounded-full shadow-sm">30 Soal Lengkap</span>
+            </div>
+
+            <!-- Container Semua 30 Soal & Pembahasan -->
+            <div id="review-list" class="space-y-5">
+                <!-- Diisi otomatis setelah ujian selesai -->
+            </div>
+
+            <!-- Footer -->
+            <div class="text-center py-6">
+                <button onclick="location.reload()" class="px-6 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 font-bold shadow-md border border-slate-200 transition">
+                    <i class="fas fa-redo mr-2"></i> Kembali ke Halaman Awal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SCRIPT LOGIKA UJIAN & ILUSTRASI ==================== -->
+    <script>
+        /**
+         * ILUSTRASI SVG ASLI SESUAI GAMBAR PADA DOKUMEN SOAL PJOK KELAS 6
+         * Didesain presisi mempertahankan konten, label teks, warna, dan adegan tiap gambar soal.
+         */
+        const ILLUSTRATIONS = {
+            // Gambar Soal No. 2: Lomba Cepat-Lambat (Hijau = Lari, Kuning = Pelan, Merah = Berhenti)
+            2: `
+            <div class="my-4 p-4 bg-sky-50/70 rounded-2xl border-2 border-sky-200 flex justify-center">
+                <svg viewBox="0 0 560 330" class="w-full max-w-lg h-auto rounded-xl">
+                    <!-- Lintasan 1: Hijau = Lari -->
+                    <rect x="20" y="15" width="380" height="88" rx="44" fill="#e06d70"/>
+                    <line x1="75" y1="15" x2="95" y2="103" stroke="#fff" stroke-width="3"/>
+                    <text x="68" y="65" fill="#fff" font-size="13" font-weight="bold" transform="rotate(75 68,65)">START</text>
+                    <line x1="330" y1="15" x2="350" y2="103" stroke="#fff" stroke-width="3"/>
+                    <text x="332" y="45" fill="#fff" font-size="13" font-weight="bold" transform="rotate(75 332,45)">FINISH</text>
+                    <line x1="20" y1="45" x2="400" y2="45" stroke="#fff" stroke-width="1.5" stroke-dasharray="6,4"/>
+                    <line x1="20" y1="74" x2="400" y2="74" stroke="#fff" stroke-width="1.5" stroke-dasharray="6,4"/>
+                    <!-- Pemegang bendera -->
+                    <circle cx="335" cy="30" r="8" fill="#fde68a"/><rect x="328" y="38" width="14" height="22" rx="4" fill="#fff"/>
+                    <circle cx="320" cy="32" r="7" fill="#16a34a"/>
+                    <!-- Pelari cepat -->
+                    <circle cx="215" cy="48" r="8" fill="#fed7aa"/><path d="M205 58 L222 58 L218 75 L202 75 Z" fill="#fff"/>
+                    <path d="M205 75 L192 88 M218 75 L230 85" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Lingkaran Keterangan Hijau -->
+                    <circle cx="480" cy="59" r="44" fill="#4d7c32"/>
+                    <text x="480" y="54" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">Hijau =</text>
+                    <text x="480" y="73" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">Lari</text>
+
+                    <!-- Lintasan 2: Kuning = Pelan -->
+                    <rect x="20" y="120" width="380" height="88" rx="44" fill="#e06d70"/>
+                    <line x1="75" y1="120" x2="95" y2="208" stroke="#fff" stroke-width="3"/>
+                    <text x="68" y="170" fill="#fff" font-size="13" font-weight="bold" transform="rotate(75 68,170)">START</text>
+                    <line x1="330" y1="120" x2="350" y2="208" stroke="#fff" stroke-width="3"/>
+                    <text x="332" y="150" fill="#fff" font-size="13" font-weight="bold" transform="rotate(75 332,150)">FINISH</text>
+                    <line x1="20" y1="150" x2="400" y2="150" stroke="#fff" stroke-width="1.5" stroke-dasharray="6,4"/>
+                    <line x1="20" y1="179" x2="400" y2="179" stroke="#fff" stroke-width="1.5" stroke-dasharray="6,4"/>
+                    <circle cx="335" cy="135" r="8" fill="#fde68a"/><rect x="328" y="143" width="14" height="22" rx="4" fill="#fff"/>
+                    <circle cx="320" cy="137" r="7" fill="#eab308"/>
+                    <!-- Pelari pelan -->
+                    <circle cx="155" cy="153" r="8" fill="#fed7aa"/><rect x="148" y="162" width="14" height="18" rx="3" fill="#fff"/>
+                    <path d="M150 180 L142 195 M160 180 L168 193" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Lingkaran Keterangan Kuning -->
+                    <circle cx="480" cy="164" r="44" fill="#eab308"/>
+                    <text x="480" y="159" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">Kuning =</text>
+                    <text x="480" y="178" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">Pelan</text>
+
+                    <!-- Lintasan 3: Merah = Berhenti -->
+                    <rect x="20" y="225" width="380" height="88" rx="44" fill="#e06d70"/>
+                    <line x1="75" y1="225" x2="95" y2="313" stroke="#fff" stroke-width="3"/>
+                    <text x="68" y="275" fill="#fff" font-size="13" font-weight="bold" transform="rotate(75 68,275)">START</text>
+                    <line x1="330" y1="225" x2="350" y2="313" stroke="#fff" stroke-width="3"/>
+                    <text x="332" y="255" fill="#fff" font-size="13" font-weight="bold" transform="rotate(75 332,255)">FINISH</text>
+                    <line x1="20" y1="255" x2="400" y2="255" stroke="#fff" stroke-width="1.5" stroke-dasharray="6,4"/>
+                    <line x1="20" y1="284" x2="400" y2="284" stroke="#fff" stroke-width="1.5" stroke-dasharray="6,4"/>
+                    <circle cx="335" cy="240" r="8" fill="#fde68a"/><rect x="328" y="248" width="14" height="22" rx="4" fill="#fff"/>
+                    <circle cx="320" cy="242" r="7" fill="#b91c1c"/>
+                    <!-- Anak berhenti di start -->
+                    <circle cx="72" cy="255" r="8" fill="#fed7aa"/><rect x="65" y="264" width="14" height="18" rx="3" fill="#fff"/>
+                    <path d="M68 282 L68 298 M76 282 L76 298" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Lingkaran Keterangan Merah -->
+                    <circle cx="480" cy="269" r="44" fill="#a83226"/>
+                    <text x="480" y="264" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">Merah =</text>
+                    <text x="480" y="283" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">Berhenti</text>
+                </svg>
+            </div>`,
+
+            // Gambar Soal No. 3: Permainan Bola Tangan / Membuka Ruang (inklusi dengan teman berkursi roda)
+            3: `
+            <div class="my-4 p-4 bg-emerald-50/70 rounded-2xl border-2 border-emerald-200 flex justify-center">
+                <svg viewBox="0 0 460 280" class="w-full max-w-md h-auto rounded-xl">
+                    <ellipse cx="230" cy="145" rx="205" ry="120" fill="#86bf56"/>
+                    <!-- Pemain 1 (Atas - mencari ruang kosong) -->
+                    <circle cx="230" cy="52" r="11" fill="#fde68a"/><rect x="220" y="64" width="20" height="26" rx="5" fill="#fff"/>
+                    <path d="M224 90 L220 115 M236 90 L240 115" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+                    <!-- Pemain 2 (Kiri - membuka ruang) -->
+                    <circle cx="115" cy="95" r="11" fill="#fed7aa"/><rect x="105" y="107" width="20" height="26" rx="5" fill="#fff"/>
+                    <path d="M109 133 L103 158 M121 133 L127 158" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+                    <!-- Pemain 3 (Kanan - berkursi roda siap menerima operan) -->
+                    <circle cx="345" cy="100" r="11" fill="#f59e0b"/><rect x="335" y="112" width="20" height="24" rx="5" fill="#fff"/>
+                    <circle cx="345" cy="145" r="16" fill="none" stroke="#334155" stroke-width="5"/>
+                    <!-- Pemain 4 (Kiri Bawah) -->
+                    <circle cx="155" cy="180" r="11" fill="#d97706"/><rect x="145" y="192" width="20" height="26" rx="5" fill="#fff"/>
+                    <path d="M149 218 L145 242 M161 218 L165 242" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+                    <!-- Pemain 5 (Penghadang tengah) -->
+                    <circle cx="235" cy="150" r="11" fill="#92400e"/><rect x="225" y="162" width="20" height="26" rx="5" fill="#fff"/>
+                    <path d="M225 166 L208 148 M245 166 L262 148" stroke="#92400e" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M229 188 L223 212 M241 188 L247 212" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+                    <!-- Pemain 6 (Pemegang Bola Merah) -->
+                    <circle cx="310" cy="168" r="12" fill="#f8fafc"/><rect x="300" y="181" width="20" height="28" rx="5" fill="#fff"/>
+                    <path d="M304 209 L298 235 M316 209 L322 235" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+                    <circle cx="282" cy="175" r="13" fill="#dc2626"/>
+                    <path d="M273 175 Q282 167 291 175" fill="none" stroke="#fca5a5" stroke-width="2"/>
+                </svg>
+            </div>`,
+
+            // Gambar Soal No. 5: Eksperimen Lompat Jauh (Rangkaian gerakan awalan, tolakan, melayang, mendarat di bak pasir)
+            5: `
+            <div class="my-4 p-4 bg-lime-50/70 rounded-2xl border-2 border-lime-200 flex justify-center">
+                <svg viewBox="0 0 540 250" class="w-full max-w-lg h-auto rounded-xl">
+                    <ellipse cx="270" cy="135" rx="250" ry="100" fill="#7cb342"/>
+                    <!-- Bak Pasir -->
+                    <polygon points="215,90 445,90 465,180 195,180" fill="#78716c" stroke="#57534e" stroke-width="4"/>
+                    <!-- Papan Tolak & Bendera Merah -->
+                    <rect x="145" y="115" width="28" height="45" fill="#b45309"/>
+                    <line x1="150" y1="60" x2="150" y2="165" stroke="#dc2626" stroke-width="3"/>
+                    <polygon points="150,145 135,152 150,159" fill="#dc2626"/>
+                    <!-- Meteran -->
+                    <line x1="150" y1="185" x2="470" y2="195" stroke="#fff" stroke-width="6" stroke-dasharray="8,4"/>
+                    <circle cx="480" cy="195" r="12" fill="#ea580c"/>
+                    <!-- Fase 1: Lari Awalan -->
+                    <circle cx="85" cy="95" r="9" fill="#fed7aa"/><rect x="78" y="105" width="14" height="20" rx="4" fill="#fff"/>
+                    <path d="M80 125 L70 142 M90 125 L98 140" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Fase 2: Tolakan -->
+                    <circle cx="155" cy="82" r="9" fill="#fed7aa"/><rect x="148" y="92" width="14" height="20" rx="4" fill="#fff"/>
+                    <path d="M150 112 L145 130 M160 112 L172 120" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Fase 3: Melayang Tinggi -->
+                    <circle cx="235" cy="58" r="9" fill="#fed7aa"/><rect x="228" y="68" width="14" height="20" rx="4" fill="#fff"/>
+                    <path d="M228 68 L225 45 M242 68 L245 45" stroke="#fed7aa" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M230 88 L215 95 M240 88 L260 95" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Fase 4: Melayang Menekuk -->
+                    <circle cx="315" cy="65" r="9" fill="#fed7aa"/><rect x="308" y="75" width="14" height="18" rx="4" fill="#fff"/>
+                    <path d="M312 93 L325 102 L318 115" fill="none" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Fase 5: Mendarat -->
+                    <circle cx="385" cy="92" r="9" fill="#fed7aa"/><rect x="378" y="102" width="14" height="20" rx="4" fill="#fff"/>
+                    <path d="M380 122 L380 145 M390 122 L390 145" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+                </svg>
+            </div>`,
+
+            // Gambar Soal No. 10: Modifikasi Permainan Bola Voli dengan Net
+            10: `
+            <div class="my-4 p-4 bg-orange-50/70 rounded-2xl border-2 border-orange-200 flex justify-center">
+                <svg viewBox="0 0 480 280" class="w-full max-w-md h-auto rounded-xl">
+                    <!-- Rumput & Lapangan -->
+                    <rect x="20" y="20" width="440" height="240" rx="35" fill="#86bf56"/>
+                    <polygon points="60,150 320,80 440,165 180,250" fill="#e06d53" stroke="#fff" stroke-width="3"/>
+                    <!-- Wasit meniup peluit -->
+                    <circle cx="115" cy="52" r="11" fill="#fed7aa"/><rect x="103" y="64" width="24" height="28" rx="5" fill="#ef4444"/>
+                    <path d="M103 68 L88 45" stroke="#ef4444" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M109 92 L109 122 M121 92 L121 122" stroke="#78350f" stroke-width="6" stroke-linecap="round"/>
+                    <!-- Net Voli -->
+                    <line x1="210" y1="65" x2="210" y2="145" stroke="#1e293b" stroke-width="4"/>
+                    <line x1="365" y1="115" x2="365" y2="195" stroke="#1e293b" stroke-width="4"/>
+                    <polygon points="210,70 365,120 365,155 210,105" fill="#334155" fill-opacity="0.65" stroke="#fff" stroke-width="2"/>
+                    <!-- Bola Voli Putih -->
+                    <circle cx="285" cy="82" r="15" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+                    <!-- Pemain Kiri & Kanan -->
+                    <circle cx="185" cy="105" r="10" fill="#fed7aa"/><rect x="176" y="116" width="18" height="24" rx="4" fill="#fff"/>
+                    <path d="M180 140 L176 165 M190 140 L194 165" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="145" cy="145" r="11" fill="#f8fafc"/><rect x="136" y="157" width="18" height="26" rx="4" fill="#fff"/>
+                    <path d="M140 183 L136 208 M150 183 L154 208" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="235" cy="155" r="10" fill="#fed7aa"/><rect x="226" y="166" width="18" height="24" rx="4" fill="#fff"/>
+                    <path d="M230 190 L226 215 M240 190 L244 215" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="315" cy="92" r="10" fill="#92400e"/><rect x="306" y="103" width="18" height="24" rx="4" fill="#fff"/>
+                    <path d="M310 127 L306 150 M320 127 L324 150" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+                </svg>
+            </div>`,
+
+            // Gambar Soal No. 11: Menolong Teman yang Terjatuh (Sportivitas)
+            11: `
+            <div class="my-4 p-4 bg-sky-50/70 rounded-2xl border-2 border-sky-200 flex justify-center">
+                <svg viewBox="0 0 460 270" class="w-full max-w-md h-auto rounded-xl">
+                    <rect x="35" y="25" width="390" height="220" rx="85" fill="#93c5fd"/>
+                    <path d="M35 155 Q230 130 425 155 L425 180 Q230 255 35 180 Z" fill="#7cb342"/>
+                    <!-- Anak yang menolong -->
+                    <circle cx="135" cy="105" r="13" fill="#fed7aa"/>
+                    <path d="M123 120 L145 120 L138 152 L116 152 Z" fill="#fff"/>
+                    <path d="M120 152 L108 195 M134 152 L132 195" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M142 128 L175 162" stroke="#fed7aa" stroke-width="6" stroke-linecap="round"/>
+                    <!-- Anak yang terjatuh duduk -->
+                    <circle cx="215" cy="148" r="13" fill="#92400e"/>
+                    <rect x="200" y="162" width="26" height="28" rx="6" fill="#fff"/>
+                    <path d="M200 185 L155 205 M218 188 L185 215" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M202 168 L175 162" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>
+                    <!-- Teman di belakang -->
+                    <circle cx="245" cy="100" r="10" fill="#92400e"/><rect x="236" y="111" width="18" height="22" rx="4" fill="#fff"/>
+                    <circle cx="310" cy="95" r="10" fill="#fed7aa"/><rect x="301" y="106" width="18" height="22" rx="4" fill="#fff"/>
+                    <circle cx="375" cy="105" r="12" fill="#f8fafc"/><rect x="365" y="118" width="20" height="28" rx="5" fill="#fff"/>
+                    <circle cx="350" cy="112" r="13" fill="#dc2626"/>
+                </svg>
+            </div>`,
+
+            // Gambar Soal No. 16: Intensitas Ringan, Intensitas Sedang, Intensitas Berat
+            16: `
+            <div class="my-4 p-4 bg-blue-50/70 rounded-2xl border-2 border-blue-200 flex justify-center">
+                <svg viewBox="0 0 540 240" class="w-full max-w-lg h-auto rounded-xl">
+                    <!-- Kolom 1: Intensitas Ringan -->
+                    <rect x="25" y="12" width="145" height="32" rx="16" fill="#1d4ed8"/>
+                    <text x="97" y="33" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">Intensitas Ringan</text>
+                    <rect x="25" y="52" width="145" height="175" rx="28" fill="#93c5fd"/>
+                    <path d="M25 165 Q97 155 170 165 L170 200 Q97 227 25 200 Z" fill="#7cb342"/>
+                    <circle cx="97" cy="92" r="13" fill="#fed7aa"/><rect x="85" y="106" width="24" height="32" rx="6" fill="#fff"/>
+                    <path d="M90 138 L82 180 M104 138 L112 180" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round"/>
+
+                    <!-- Kolom 2: Intensitas Sedang -->
+                    <rect x="197" y="12" width="145" height="32" rx="16" fill="#1d4ed8"/>
+                    <text x="269" y="33" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">Intensitas Sedang</text>
+                    <rect x="197" y="52" width="145" height="175" rx="28" fill="#93c5fd"/>
+                    <path d="M197 165 Q269 155 342 165 L342 200 Q269 227 197 200 Z" fill="#7cb342"/>
+                    <circle cx="269" cy="92" r="13" fill="#fed7aa"/><rect x="257" y="106" width="24" height="32" rx="6" fill="#fff"/>
+                    <path d="M262 138 L246 175 M276 138 L292 175" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round"/>
+
+                    <!-- Kolom 3: Intensitas Berat -->
+                    <rect x="370" y="12" width="145" height="32" rx="16" fill="#1d4ed8"/>
+                    <text x="442" y="33" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">Intensitas Berat</text>
+                    <rect x="370" y="52" width="145" height="175" rx="28" fill="#93c5fd"/>
+                    <path d="M370 165 Q442 155 515 165 L515 200 Q442 227 370 200 Z" fill="#7cb342"/>
+                    <circle cx="445" cy="90" r="13" fill="#fed7aa"/>
+                    <!-- Tetes keringat banyak -->
+                    <circle cx="424" cy="86" r="3" fill="#fff"/><circle cx="468" cy="84" r="3" fill="#fff"/><circle cx="472" cy="95" r="3" fill="#fff"/>
+                    <path d="M432 104 L456 104 L450 136 L426 136 Z" fill="#fff"/>
+                    <path d="M430 136 L410 165 M448 136 L472 172" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round"/>
+                </svg>
+            </div>`,
+
+            // Gambar Soal No. 17: Stasiun Kardio, Stasiun Kekuatan, Stasiun Fleksibilitas
+            17: `
+            <div class="my-4 p-4 bg-rose-50/70 rounded-2xl border-2 border-rose-200 flex justify-center">
+                <svg viewBox="0 0 540 245" class="w-full max-w-lg h-auto rounded-xl">
+                    <!-- Stasiun Kardio -->
+                    <rect x="20" y="12" width="150" height="32" rx="16" fill="#e17086"/>
+                    <text x="95" y="33" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">Stasiun Kardio</text>
+                    <rect x="20" y="52" width="150" height="180" rx="28" fill="#2563eb"/>
+                    <rect x="20" y="165" width="150" height="67" rx="18" fill="#64748b"/>
+                    <circle cx="95" cy="95" r="12" fill="#fed7aa"/><rect x="84" y="108" width="22" height="28" rx="5" fill="#fff"/>
+                    <path d="M88 136 L80 165 M102 136 L112 162" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M62 120 Q95 215 128 120" fill="none" stroke="#0f172a" stroke-width="3"/>
+
+                    <!-- Stasiun Kekuatan -->
+                    <rect x="195" y="12" width="150" height="32" rx="16" fill="#e17086"/>
+                    <text x="270" y="33" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">Stasiun Kekuatan</text>
+                    <rect x="195" y="52" width="150" height="180" rx="28" fill="#2563eb"/>
+                    <rect x="195" y="165" width="150" height="67" rx="18" fill="#64748b"/>
+                    <circle cx="268" cy="95" r="12" fill="#fed7aa"/><rect x="257" y="108" width="22" height="30" rx="5" fill="#fff"/>
+                    <path d="M262 138 L262 185 M274 138 L274 185" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M279 115 L298 115 L298 92" fill="none" stroke="#fed7aa" stroke-width="5" stroke-linecap="round"/>
+                    <rect x="288" y="84" width="20" height="10" rx="3" fill="#facc15"/>
+
+                    <!-- Stasiun Fleksibilitas -->
+                    <rect x="370" y="12" width="150" height="32" rx="16" fill="#e17086"/>
+                    <text x="445" y="33" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">Stasiun Fleksibilitas</text>
+                    <rect x="370" y="52" width="150" height="180" rx="28" fill="#2563eb"/>
+                    <rect x="370" y="165" width="150" height="67" rx="18" fill="#64748b"/>
+                    <circle cx="438" cy="98" r="12" fill="#fed7aa"/>
+                    <path d="M425 88 Q412 68 430 64 M448 88 Q438 66 430 64" fill="none" stroke="#fed7aa" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M428 110 L450 110 L454 140 L432 140 Z" fill="#fff"/>
+                    <path d="M437 140 L437 185 M449 140 L449 185" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+                </svg>
+            </div>`,
+
+            // Gambar Soal No. 19: Si Malas VS Si Aktif
+            19: `
+            <div class="my-4 p-4 bg-amber-50/70 rounded-2xl border-2 border-amber-200 flex justify-center">
+                <svg viewBox="0 0 500 260" class="w-full max-w-lg h-auto rounded-xl">
+                    <!-- Kiri: Si Malas -->
+                    <path d="M30 50 Q250 25 250 50 L250 230 Q140 245 30 230 Z" fill="#fef3c7"/>
+                    <!-- Kanan: Si Aktif -->
+                    <path d="M250 50 Q370 25 470 50 L470 230 Q360 245 250 230 Z" fill="#bae6fd"/>
+                    <path d="M250 145 L470 145 L470 230 Q360 245 250 230 Z" fill="#7cb342"/>
+                    <!-- Judul Besar -->
+                    <text x="250" y="62" text-anchor="middle" fill="#b91c1c" font-size="26" font-weight="bold">Si Malas VS Si Aktif</text>
+                    <!-- Sofa & Anak main HP -->
+                    <rect x="55" y="115" width="125" height="65" rx="14" fill="#3b82f6"/>
+                    <circle cx="95" cy="100" r="13" fill="#fed7aa"/><rect x="83" y="114" width="24" height="32" rx="6" fill="#fff"/>
+                    <rect x="112" y="106" width="10" height="16" rx="2" fill="#1e293b" transform="rotate(20 112,106)"/>
+                    <path d="M90 146 L120 165 L125 190" fill="none" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round"/>
+                    <!-- Anak Aktif Berlari & Bola Kuning -->
+                    <circle cx="325" cy="195" r="15" fill="#facc15"/>
+                    <circle cx="395" cy="112" r="13" fill="#92400e"/><rect x="383" y="126" width="24" height="32" rx="6" fill="#fff"/>
+                    <path d="M386 158 L362 188 M402 158 L422 185" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round"/>
+                </svg>
+            </div>`,
+
+            // Gambar Soal No. 21: Dampak Gaya Hidup Tidak Sehat (Obesitas, Penyakit Jantung, Tulang Rapuh, Diabetes, Depresi)
+            21: `
+            <div class="my-4 p-4 bg-pink-50/70 rounded-2xl border-2 border-pink-200 flex justify-center">
+                <svg viewBox="0 0 520 330" class="w-full max-w-lg h-auto rounded-xl">
+                    <!-- 1. Obesitas -->
+                    <rect x="30" y="20" width="135" height="105" rx="20" fill="#e58c8a"/>
+                    <circle cx="97" cy="52" r="12" fill="#fed7aa"/><ellipse cx="97" cy="84" rx="22" ry="20" fill="#fff"/>
+                    <rect x="20" y="110" width="155" height="38" rx="12" fill="#facc15"/>
+                    <text x="97" y="127" text-anchor="middle" fill="#1e293b" font-size="12" font-weight="bold">Obesitas</text>
+                    <text x="97" y="142" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="bold">(Kegemukan)</text>
+
+                    <!-- 2. Penyakit Jantung -->
+                    <rect x="355" y="20" width="135" height="105" rx="20" fill="#e58c8a"/>
+                    <circle cx="422" cy="52" r="12" fill="#fed7aa"/><rect x="408" y="65" width="28" height="34" rx="6" fill="#fff"/>
+                    <rect x="340" y="110" width="165" height="38" rx="12" fill="#facc15"/>
+                    <text x="422" y="127" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="bold">Penyakit Jantung &amp;</text>
+                    <text x="422" y="142" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="bold">Tekanan Darah Tinggi</text>
+
+                    <!-- 3. Tulang Rapuh -->
+                    <rect x="192" y="95" width="135" height="105" rx="20" fill="#e58c8a"/>
+                    <circle cx="259" cy="127" r="12" fill="#fed7aa"/><rect x="245" y="140" width="28" height="34" rx="6" fill="#fff"/>
+                    <rect x="182" y="185" width="155" height="38" rx="12" fill="#facc15"/>
+                    <text x="259" y="202" text-anchor="middle" fill="#1e293b" font-size="12" font-weight="bold">Tulang Rapuh</text>
+                    <text x="259" y="217" text-anchor="middle" fill="#1e293b" font-size="12" font-weight="bold">dan Otot Lemah</text>
+
+                    <!-- 4. Diabetes (makan es krim manis) -->
+                    <rect x="30" y="180" width="135" height="105" rx="20" fill="#e58c8a"/>
+                    <circle cx="97" cy="212" r="12" fill="#f8fafc"/><rect x="83" y="225" width="28" height="34" rx="6" fill="#fff"/>
+                    <polygon points="105,222 115,222 110,238" fill="#d97706"/>
+                    <circle cx="110" cy="218" r="6" fill="#f472b6"/>
+                    <rect x="20" y="270" width="155" height="34" rx="12" fill="#facc15"/>
+                    <text x="97" y="292" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="bold">Diabetes</text>
+
+                    <!-- 5. Depresi & Kecemasan -->
+                    <rect x="355" y="180" width="135" height="105" rx="20" fill="#e58c8a"/>
+                    <circle cx="422" cy="212" r="12" fill="#fed7aa"/><rect x="408" y="225" width="28" height="34" rx="6" fill="#fff"/>
+                    <rect x="345" y="270" width="155" height="38" rx="12" fill="#facc15"/>
+                    <text x="422" y="287" text-anchor="middle" fill="#1e293b" font-size="12" font-weight="bold">Depresi &amp;</text>
+                    <text x="422" y="302" text-anchor="middle" fill="#1e293b" font-size="12" font-weight="bold">Kecemasan</text>
+                </svg>
+            </div>`,
+
+            // Gambar Soal No. 24: Minum Air Putih (Resep Tetap Sehat & Bugar!)
+            24: `
+            <div class="my-4 p-4 bg-cyan-50/70 rounded-2xl border-2 border-cyan-200 flex justify-center">
+                <svg viewBox="0 0 380 340" class="w-full max-w-sm h-auto rounded-xl">
+                    <rect x="45" y="35" width="290" height="285" rx="45" fill="#e58c8a"/>
+                    <rect x="40" y="15" width="300" height="44" rx="22" fill="#1d4ed8"/>
+                    <text x="190" y="44" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">MINUM AIR PUTIH</text>
+                    <text x="190" y="78" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">Resep Tetap Sehat &amp; Bugar!</text>
+                    
+                    <text x="95" y="112" fill="#1e293b" font-size="11" font-weight="bold">MENJAGA</text>
+                    <text x="95" y="126" fill="#1e293b" font-size="11" font-weight="bold">SUHU TUBUH</text>
+
+                    <text x="95" y="156" fill="#1e293b" font-size="11" font-weight="bold">MELANCARKAN</text>
+                    <text x="95" y="170" fill="#1e293b" font-size="11" font-weight="bold">'JALAN TOL'</text>
+                    <text x="95" y="184" fill="#1e293b" font-size="11" font-weight="bold">DARAH</text>
+
+                    <text x="95" y="214" fill="#1e293b" font-size="11" font-weight="bold">MINIMAL</text>
+                    <text x="95" y="228" fill="#1e293b" font-size="11" font-weight="bold">6-8 GELAS</text>
+                    <text x="95" y="242" fill="#1e293b" font-size="11" font-weight="bold">SEHARI</text>
+
+                    <!-- Gelas Air Putih Besar -->
+                    <polygon points="210,105 305,105 295,245 220,245" fill="#fff" fill-opacity="0.4" stroke="#fff" stroke-width="3"/>
+                    <polygon points="213,130 302,130 295,245 220,245" fill="#bae6fd"/>
+                    <!-- Dua Anak -->
+                    <circle cx="135" cy="272" r="14" fill="#fed7aa"/><rect x="120" y="287" width="30" height="25" rx="6" fill="#fff"/>
+                    <circle cx="245" cy="272" r="14" fill="#fed7aa"/><rect x="230" y="287" width="30" height="25" rx="6" fill="#fff"/>
+                </svg>
+            </div>`,
+
+            // Gambar Soal No. 26: Langkah Pertolongan Pertama Jurus RICE (1, 2, 3, 4)
+            26: `
+            <div class="my-4 p-4 bg-blue-50/70 rounded-2xl border-2 border-blue-200 flex justify-center">
+                <svg viewBox="0 0 460 300" class="w-full max-w-md h-auto rounded-xl">
+                    <!-- Kotak 1: Rest -->
+                    <rect x="25" y="15" width="190" height="125" rx="22" fill="#1e78b4"/>
+                    <circle cx="52" cy="42" r="20" fill="#eab308"/>
+                    <text x="52" y="49" text-anchor="middle" fill="#1e293b" font-size="18" font-weight="bold">1</text>
+                    <circle cx="115" cy="52" r="10" fill="#fed7aa"/><rect x="106" y="63" width="18" height="26" rx="4" fill="#fff"/>
+                    <path d="M112 89 L155 89" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round"/>
+
+                    <!-- Kotak 2: Ice (Es Batu) -->
+                    <rect x="245" y="15" width="190" height="125" rx="22" fill="#1e78b4"/>
+                    <circle cx="272" cy="42" r="20" fill="#eab308"/>
+                    <text x="272" y="49" text-anchor="middle" fill="#1e293b" font-size="18" font-weight="bold">2</text>
+                    <polygon points="335,55 365,45 385,58 385,88 355,98 335,85" fill="#7dd3fc" stroke="#bae6fd" stroke-width="2"/>
+
+                    <!-- Kotak 3: Compression (Balut) -->
+                    <rect x="25" y="160" width="190" height="125" rx="22" fill="#1e78b4"/>
+                    <circle cx="52" cy="187" r="20" fill="#eab308"/>
+                    <text x="52" y="194" text-anchor="middle" fill="#1e293b" font-size="18" font-weight="bold">3</text>
+                    <path d="M90 220 L125 215 L155 245" fill="none" stroke="#f59e0b" stroke-width="18" stroke-linecap="round"/>
+                    <rect x="115" y="205" width="24" height="24" rx="4" fill="#fed7aa" transform="rotate(35 115,205)"/>
+
+                    <!-- Kotak 4: Elevation (Tinggikan) -->
+                    <rect x="245" y="160" width="190" height="125" rx="22" fill="#1e78b4"/>
+                    <circle cx="272" cy="187" r="20" fill="#eab308"/>
+                    <text x="272" y="194" text-anchor="middle" fill="#1e293b" font-size="18" font-weight="bold">4</text>
+                    <rect x="305" y="242" width="85" height="22" rx="10" fill="#f9a8d4"/>
+                    <path d="M395 235 L350 232 L315 212" fill="none" stroke="#f59e0b" stroke-width="16" stroke-linecap="round"/>
+                    <rect x="355" y="220" width="22" height="22" rx="4" fill="#fed7aa"/>
+                </svg>
+            </div>`,
+
+            // Gambar Soal No. 28: Teman Pingsan Saat Upacara Bendera
+            28: `
+            <div class="my-4 p-4 bg-emerald-50/70 rounded-2xl border-2 border-emerald-200 flex justify-center">
+                <svg viewBox="0 0 480 280" class="w-full max-w-md h-auto rounded-xl">
+                    <rect x="30" y="25" width="420" height="230" rx="80" fill="#93c5fd"/>
+                    <path d="M30 140 Q240 120 450 140 L450 185 Q240 265 30 185 Z" fill="#7cb342"/>
+                    <!-- Tiang & Bendera Merah Putih -->
+                    <line x1="340" y1="30" x2="340" y2="145" stroke="#334155" stroke-width="4"/>
+                    <polygon points="325,145 355,145 348,125 332,125" fill="#94a3b8"/>
+                    <rect x="340" y="32" width="42" height="14" fill="#dc2626"/>
+                    <rect x="340" y="46" width="42" height="14" fill="#fff"/>
+                    <!-- Siswa Pingsan Terbaring -->
+                    <circle cx="185" cy="195" r="12" fill="#fed7aa"/>
+                    <rect x="198" y="187" width="32" height="18" rx="5" fill="#fff"/>
+                    <rect x="230" y="187" width="24" height="18" rx="4" fill="#dc2626"/>
+                    <path d="M254 192 L285 192 M254 200 L285 200" stroke="#fed7aa" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Teman-teman sekitar -->
+                    <circle cx="115" cy="105" r="11" fill="#f59e0b"/><rect x="105" y="117" width="20" height="24" rx="4" fill="#fff"/>
+                    <rect x="105" y="141" width="20" height="18" fill="#dc2626"/>
+                    <circle cx="215" cy="112" r="11" fill="#fed7aa"/><rect x="205" y="124" width="20" height="24" rx="4" fill="#fff"/>
+                    <rect x="205" y="148" width="20" height="18" fill="#dc2626"/>
+                    <circle cx="355" cy="112" r="12" fill="#fed7aa"/><rect x="344" y="125" width="22" height="26" rx="4" fill="#fff"/>
+                    <rect x="344" y="151" width="22" height="20" fill="#dc2626"/>
+                </svg>
+            </div>`
+        };
+
+        /**
+         * BANK SOAL & KUNCI JAWABAN (30 SOAL PILIHAN GANDA SESUAI DOKUMEN)
+         */
+        const QUESTIONS = [
+            {
+                id: 1,
+                question: "Gerak yang membuat tubuh berpindah dari satu tempat ke tempat lain, misalnya berlari dan melompat, disebut gerak ....",
+                options: { A: "non-lokomotor", B: "lokomotor", C: "manipulatif", D: "statis" },
+                answer: "B"
+            },
+            {
+                id: 2,
+                question: "Perhatikan gambar di bawah ini! Permainan “Lomba Cepat–Lambat” pada gambar melatih strategi gerak ....",
+                options: { A: "membuka ruang", B: "menipu lawan", C: "menjaga keseimbangan", D: "mengatur tempo" },
+                answer: "D"
+            },
+            {
+                id: 3,
+                question: "Perhatikan gambar di bawah ini! Pemain yang tidak memegang bola pada gambar berlari mencari posisi kosong agar mudah menerima operan. Strategi gerak ini disebut ....",
+                options: { A: "membuka ruang", B: "mengatur tempo", C: "menipu lawan", D: "bertahan rapat" },
+                answer: "A"
+            },
+            {
+                id: 4,
+                question: "Seberapa besar tenaga yang digunakan saat bergerak, misalnya menendang bola pelan atau kencang, termasuk konsep gerak ....",
+                options: { A: "tubuh", B: "ruang", C: "usaha", D: "keterhubungan" },
+                answer: "C"
+            },
+            {
+                id: 5,
+                question: "Perhatikan gambar di bawah ini! Eksperimen lompat jauh pada gambar dilakukan dengan berbagai variasi awalan dan cara melompat. Tujuan eksperimen tersebut adalah ....",
+                options: { A: "menentukan siapa yang paling cepat berlari", B: "mengetahui pengaruh cara melompat terhadap jarak lompatan", C: "mengurangi jumlah pemain dalam kelompok", D: "menghindari aturan permainan" },
+                answer: "B"
+            },
+            {
+                id: 6,
+                question: "Memakai strategi “membuka ruang” dari permainan bola basket pada permainan bola tangan merupakan contoh ....",
+                options: { A: "menyesuaikan aturan permainan", B: "menganalisis video permainan", C: "bermain curang", D: "mentransfer strategi gerak" },
+                answer: "D"
+            },
+            {
+                id: 7,
+                question: "Rencana besar tim untuk menyerang atau bertahan agar tujuan permainan tercapai disebut ....",
+                options: { A: "strategi", B: "taktik", C: "peran", D: "refleksi" },
+                answer: "A"
+            },
+            {
+                id: 8,
+                question: "Langkah-langkah kecil untuk menjalankan strategi, misalnya berpura-pura menendang lalu menggiring bola ke arah lain, disebut ....",
+                options: { A: "strategi", B: "refleksi", C: "taktik", D: "inklusi" },
+                answer: "C"
+            },
+            {
+                id: 9,
+                question: "Kelebihan strategi “menyerang cepat” dengan lari dan operan panjang adalah ....",
+                options: { A: "tim tidak pernah merasa lelah", B: "dapat mengejutkan lawan", C: "semua pemain selalu bertahan", D: "tidak memerlukan kerja sama tim" },
+                answer: "B"
+            },
+            {
+                id: 10,
+                question: "Perhatikan gambar di bawah ini! Agar teman yang bertubuh tidak terlalu tinggi dapat ikut bermain bola voli dengan senang, aturan yang dapat dimodifikasi adalah ....",
+                options: { A: "menaikkan tinggi net", B: "melarang teman tersebut bermain", C: "menambah jumlah pemain lawan", D: "menurunkan net atau membolehkan bola dipantulkan sekali" },
+                answer: "D"
+            },
+            {
+                id: 11,
+                question: "Perhatikan gambar di bawah ini! Pemain pada gambar membantu temannya yang terjatuh saat bermain. Sikap tersebut menunjukkan sikap ....",
+                options: { A: "curang dan mau menang sendiri", B: "tidak mau bekerja sama", C: "peduli dan sportif", D: "mementingkan diri sendiri" },
+                answer: "C"
+            },
+            {
+                id: 12,
+                question: "Bentuk kontribusi anggota untuk keberhasilan tim dalam permainan adalah ....",
+                options: { A: "menghalangi lawan, memberi operan yang baik, dan menyemangati teman", B: "hanya mencetak gol sendiri", C: "hanya menonton dari pinggir lapangan", D: "menyalahkan teman yang berbuat salah" },
+                answer: "A"
+            },
+            {
+                id: 13,
+                question: "Pembuluh darah yang membawa darah bersih dari jantung ke seluruh tubuh disebut ....",
+                options: { A: "vena", B: "arteri", C: "kapiler", D: "diafragma" },
+                answer: "B"
+            },
+            {
+                id: 14,
+                question: "Hormon yang membuat perasaan senang dan menjadi penghilang rasa sakit alami saat berolahraga adalah ....",
+                options: { A: "melatonin", B: "hormon pertumbuhan", C: "endorfin", D: "insulin" },
+                answer: "C"
+            },
+            {
+                id: 15,
+                question: "Menurut rekomendasi WHO, anak seusiamu sebaiknya aktif bergerak setidaknya ... setiap hari.",
+                options: { A: "10 menit", B: "30 menit", C: "120 menit", D: "60 menit" },
+                answer: "D"
+            },
+            {
+                id: 16,
+                question: "Perhatikan gambar di bawah ini! Anak pada gambar paling kanan bergerak dengan intensitas berat. Ciri yang dirasakan pada intensitas tersebut adalah ....",
+                options: { A: "sulit berbicara karena napas sangat cepat dan berkeringat banyak", B: "dapat bernyanyi dengan mudah", C: "tidak berkeringat sama sekali", D: "napas tetap tenang seperti saat tidur" },
+                answer: "A"
+            },
+            {
+                id: 17,
+                question: "Perhatikan gambar di bawah ini! Aktivitas pada stasiun fleksibilitas (gambar paling kanan) bertujuan untuk ....",
+                options: { A: "membuat jantung berdetak sangat cepat", B: "membangun otot dengan beban", C: "membuat otot dan sendi lentur serta tidak mudah cedera", D: "menambah kecepatan berlari" },
+                answer: "C"
+            },
+            {
+                id: 18,
+                question: "Anak seusiamu dianjurkan tidur selama ... setiap malam.",
+                options: { A: "4–5 jam", B: "9–11 jam", C: "6–7 jam", D: "13–15 jam" },
+                answer: "B"
+            },
+            {
+                id: 19,
+                question: "Perhatikan gambar di bawah ini! Perilaku anak di sebelah kiri yang terlalu lama duduk dan bermain gawai termasuk perilaku ....",
+                options: { A: "kardio", B: "fleksibilitas", C: "kekuatan", D: "sedenter" },
+                answer: "D"
+            },
+            {
+                id: 20,
+                question: "Semua kebiasaan yang dilakukan setiap hari, mulai dari makan, bergerak, hingga tidur, disebut ....",
+                options: { A: "gaya hidup", B: "metabolisme", C: "intensitas", D: "takaran saji" },
+                answer: "A"
+            },
+            {
+                id: 21,
+                question: "Perhatikan gambar di bawah ini! Terlalu banyak mengonsumsi gula dan makanan manis dapat menyebabkan penyakit ....",
+                options: { A: "tulang rapuh", B: "kram otot", C: "diabetes", D: "batuk pilek" },
+                answer: "C"
+            },
+            {
+                id: 22,
+                question: "Zat gizi yang menjadi sumber energi utama dan tercepat bagi tubuh saat berolahraga adalah ....",
+                options: { A: "protein", B: "karbohidrat", C: "vitamin", D: "mineral" },
+                answer: "B"
+            },
+            {
+                id: 23,
+                question: "Telur, ikan, tempe, dan tahu termasuk sumber zat gizi yang berfungsi ....",
+                options: { A: "menjadi sumber energi tercepat", B: "mendinginkan mesin tubuh", C: "menggantikan air minum", D: "membangun dan memperbaiki otot" },
+                answer: "D"
+            },
+            {
+                id: 24,
+                question: "Perhatikan gambar di bawah ini! Setelah berolahraga dan banyak berkeringat, minuman terbaik untuk mengganti cairan tubuh adalah ....",
+                options: { A: "air putih", B: "minuman bersoda", C: "minuman manis kemasan", D: "sirup kental" },
+                answer: "A"
+            },
+            {
+                id: 25,
+                question: "Cedera pada sendi yang ditandai bengkak, nyeri, dan sulit digerakkan setelah salah mendarat disebut ....",
+                options: { A: "lecet", B: "mimisan", C: "terkilir", D: "pingsan" },
+                answer: "C"
+            },
+            {
+                id: 26,
+                question: "Perhatikan gambar di bawah ini! Gambar nomor 2 pada langkah pertolongan pertama jurus RICE menunjukkan langkah ....",
+                options: { A: "Rest, yaitu beristirahat", B: "Ice, yaitu mengompres dengan es atau benda dingin", C: "Compression, yaitu membalut dengan pas", D: "Elevation, yaitu meninggikan bagian cedera" },
+                answer: "B"
+            },
+            {
+                id: 27,
+                question: "Saat ada teman yang mimisan, posisi yang benar adalah ....",
+                options: { A: "berbaring telentang", B: "mendongak ke atas", C: "berlari agar darah cepat kering", D: "duduk condong ke depan sambil menjepit hidung" },
+                answer: "D"
+            },
+            {
+                id: 28,
+                question: "Perhatikan gambar di bawah ini! Seorang teman pingsan saat upacara bendera. Tindakan pertama yang tepat adalah ....",
+                options: { A: "membaringkan di tempat teduh dan melonggarkan pakaian yang ketat", B: "menarik temannya agar segera berdiri", C: "memberi minum saat belum sadar", D: "menertawakan agar suasana tidak tegang" },
+                answer: "A"
+            },
+            {
+                id: 29,
+                question: "Kondisi yang termasuk darurat dan harus segera mendapat bantuan tenaga medis adalah ....",
+                options: { A: "luka lecet kecil di lutut", B: "lebam kecil karena terbentur", C: "perdarahan hebat yang tidak berhenti walau sudah ditekan", D: "mimisan ringan yang sudah berhenti" },
+                answer: "C"
+            },
+            {
+                id: 30,
+                question: "Sikap yang harus dimiliki pahlawan cilik saat menolong teman yang cedera adalah ....",
+                options: { A: "panik agar cepat bertindak", B: "tenang, peduli, dan tidak panik", C: "menertawakan teman yang jatuh", D: "membiarkan agar sembuh sendiri" },
+                answer: "B"
+            }
+        ];
+
+        // ==================== STATE APLIKASI ====================
+        let studentData = {
+            nama: "",
+            absen: "",
+            kelas: "",
+            tanggalMulai: "",
+            tanggalSelesai: ""
+        };
+        let currentIndex = 0;
+        let userAnswers = new Array(QUESTIONS.length).fill(null);
+        let doubtFlags = new Array(QUESTIONS.length).fill(false);
+        let timeRemaining = 90 * 60; // 90 Menit dalam detik (5400 detik)
+        let timerInterval = null;
+        let examFinished = false;
+
+        // ==================== JAM REALTIME ====================
+        function getFormattedDateTime() {
+            const now = new Date();
+            const optionsDate = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const dateStr = now.toLocaleDateString('id-ID', optionsDate);
+            const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            return `${dateStr} • ${timeStr} WIB`;
+        }
+
+        function startRealtimeClock() {
+            const clockEl = document.getElementById('realtime-clock');
+            if (clockEl) {
+                clockEl.textContent = getFormattedDateTime();
+                setInterval(() => {
+                    clockEl.textContent = getFormattedDateTime();
+                }, 1000);
+            }
+        }
+        startRealtimeClock();
+
+        // ==================== NOTIFIKASI TOAST ====================
+        function showToast(message, type = 'warning') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                warning: 'bg-amber-500 text-white border-amber-600',
+                error: 'bg-rose-600 text-white border-rose-700',
+                success: 'bg-emerald-600 text-white border-emerald-700'
+            };
+            const icons = {
+                warning: 'fa-exclamation-triangle',
+                error: 'fa-times-circle',
+                success: 'fa-check-circle'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border-2 font-semibold text-sm transform transition-all duration-300 translate-x-full opacity-0 ${colors[type]}`;
+            toast.innerHTML = `<i class="fas ${icons[type]} text-lg"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-x-full', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-x-full', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // ==================== MODAL KONFIRMASI ====================
+        function openModal({ title, desc, icon = 'fa-question-circle', onConfirm }) {
+            const modal = document.getElementById('custom-modal');
+            const box = document.getElementById('modal-box');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-desc').innerHTML = desc;
+            document.getElementById('modal-icon').className = `fas ${icon}`;
+
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            confirmBtn.onclick = () => {
+                closeModal();
+                if (onConfirm) onConfirm();
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            requestAnimationFrame(() => {
+                box.classList.remove('scale-95', 'opacity-0');
+                box.classList.add('scale-100', 'opacity-100');
+            });
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            const box = document.getElementById('modal-box');
+            box.classList.remove('scale-100', 'opacity-100');
+            box.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 200);
+        }
+
+        // ==================== SUBMIT FORM DATA SISWA ====================
+        document.getElementById('student-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const nama = document.getElementById('input-nama').value.trim();
+            const absen = document.getElementById('input-absen').value.trim();
+            const kelas = document.getElementById('input-kelas').value;
+
+            if (!nama || !absen || !kelas) {
+                showToast('Harap lengkapi Nama, Nomor Absen, dan Kelas terlebih dahulu!', 'error');
+                return;
+            }
+
+            studentData = {
+                nama,
+                absen,
+                kelas,
+                tanggalMulai: getFormattedDateTime(),
+                tanggalSelesai: ""
+            };
+
+            document.getElementById('header-student-info').textContent = `${studentData.nama} • No. Absen ${studentData.absen} • ${studentData.kelas}`;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('exam-screen').classList.remove('hidden');
+
+            initNavigationGrid();
+            renderQuestion(0);
+            startExamTimer();
+            showToast(`Selamat mengerjakan, ${studentData.nama}!`, 'success');
+        });
+
+        // ==================== TIMER 90 MENIT ====================
+        function startExamTimer() {
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+
+                if (timeRemaining <= 300) { // Sisa 5 menit warna merah berkedip
+                    const timerBox = document.getElementById('timer-box');
+                    timerBox.classList.remove('bg-indigo-50', 'border-indigo-200', 'text-indigo-700');
+                    timerBox.classList.add('bg-rose-100', 'border-rose-400', 'text-rose-700', 'animate-pulse');
+                }
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    showToast('Waktu pengerjaan 90 menit telah habis! Ujian otomatis diselesaikan.', 'warning');
+                    finalizeExam();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timeRemaining / 60);
+            const secs = timeRemaining % 60;
+            document.getElementById('timer-display').textContent =
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        // ==================== RENDER SOAL ====================
+        function renderQuestion(index) {
+            currentIndex = index;
+            const q = QUESTIONS[index];
+
+            // Badge nomor
+            document.getElementById('question-number-badge').textContent = `Soal No. ${q.id}`;
+
+            // Status Pill
+            const statusPill = document.getElementById('question-status-pill');
+            if (doubtFlags[index]) {
+                statusPill.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-amber-100 text-amber-700";
+                statusPill.innerHTML = `<i class="fas fa-exclamation-circle mr-1"></i> Ditandai Ragu-ragu`;
+            } else if (userAnswers[index] !== null) {
+                statusPill.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700";
+                statusPill.innerHTML = `<i class="fas fa-check-circle mr-1"></i> Sudah Dijawab (${userAnswers[index]})`;
+            } else {
+                statusPill.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-slate-100 text-slate-500";
+                statusPill.innerHTML = `<i class="far fa-circle mr-1"></i> Belum Dijawab`;
+            }
+
+            // Teks Soal + Gambar (jika ada)
+            const illustrationHTML = ILLUSTRATIONS[q.id] || "";
+            document.getElementById('question-content').innerHTML = `
+                <p class="text-base sm:text-lg font-semibold text-slate-800 leading-relaxed">${q.question}</p>
+                ${illustrationHTML}
+            `;
+
+            // Render Pilihan A, B, C, D
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            ['A', 'B', 'C', 'D'].forEach(letter => {
+                const isSelected = userAnswers[index] === letter;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectAnswer(letter);
+
+                btn.className = isSelected
+                    ? 'w-full text-left p-4 rounded-2xl border-2 border-sky-500 bg-sky-50 shadow-md flex items-center gap-3.5 transition transform scale-[1.01]'
+                    : 'w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-sky-300 hover:bg-slate-50 flex items-center gap-3.5 transition';
+
+                const badgeClass = isSelected
+                    ? 'w-10 h-10 rounded-xl bg-sky-500 text-white font-display font-bold flex items-center justify-center shrink-0 shadow-sm'
+                    : 'w-10 h-10 rounded-xl bg-slate-100 text-slate-700 font-display font-bold flex items-center justify-center shrink-0';
+
+                btn.innerHTML = `
+                    <span class="${badgeClass}">${letter}</span>
+                    <span class="text-sm sm:text-base font-medium text-slate-800 leading-snug">${q.options[letter]}</span>
+                `;
+                optionsContainer.appendChild(btn);
+            });
+
+            // Update tombol Ragu-ragu
+            const btnDoubt = document.getElementById('btn-doubt');
+            const doubtIcon = document.getElementById('doubt-icon');
+            if (doubtFlags[index]) {
+                btnDoubt.className = "px-5 py-3 rounded-2xl font-bold text-sm sm:text-base border-2 border-amber-500 bg-amber-400 text-slate-900 transition flex items-center gap-2 shadow-md";
+                doubtIcon.className = "fas fa-check-square";
+            } else {
+                btnDoubt.className = "px-5 py-3 rounded-2xl font-bold text-sm sm:text-base border-2 border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-700 transition flex items-center gap-2 shadow-sm";
+                doubtIcon.className = "far fa-square";
+            }
+
+            // Update tombol Prev / Next
+            document.getElementById('btn-prev').disabled = (index === 0);
+            const btnNext = document.getElementById('btn-next');
+            if (index === QUESTIONS.length - 1) {
+                btnNext.innerHTML = `<span>Selesai</span> <i class="fas fa-flag-checkered"></i>`;
+                btnNext.onclick = attemptFinishExam;
+            } else {
+                btnNext.innerHTML = `<span>Selanjutnya</span> <i class="fas fa-arrow-right"></i>`;
+                btnNext.onclick = nextQuestion;
+            }
+
+            updateNavigationGrid();
+        }
+
+        function selectAnswer(letter) {
+            userAnswers[currentIndex] = letter;
+            renderQuestion(currentIndex);
+        }
+
+        function toggleDoubt() {
+            doubtFlags[currentIndex] = !doubtFlags[currentIndex];
+            renderQuestion(currentIndex);
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) renderQuestion(currentIndex - 1);
+        }
+
+        function nextQuestion() {
+            if (currentIndex < QUESTIONS.length - 1) renderQuestion(currentIndex + 1);
+        }
+
+        // ==================== NAVIGASI NOMOR SOAL ====================
+        function initNavigationGrid() {
+            const grid = document.getElementById('question-grid');
+            grid.innerHTML = '';
+            QUESTIONS.forEach((q, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = `nav-btn-${idx}`;
+                btn.textContent = q.id;
+                btn.onclick = () => {
+                    renderQuestion(idx);
+                    // Tutup drawer di mobile jika terbuka
+                    if (window.innerWidth < 1024) {
+                        document.getElementById('nav-sidebar').classList.add('hidden');
+                    }
+                };
+                grid.appendChild(btn);
+            });
+            updateNavigationGrid();
+        }
+
+        function updateNavigationGrid() {
+            let answeredCount = 0;
+            let doubtCount = 0;
+
+            QUESTIONS.forEach((q, idx) => {
+                const btn = document.getElementById(`nav-btn-${idx}`);
+                const isAnswered = userAnswers[idx] !== null;
+                const isDoubt = doubtFlags[idx];
+                const isActive = idx === currentIndex;
+
+                if (isAnswered) answeredCount++;
+                if (isDoubt) doubtCount++;
+
+                let baseClass = "h-10 rounded-xl font-display font-bold text-sm transition flex items-center justify-center relative ";
+                if (isActive) {
+                    baseClass += "ring-4 ring-sky-400 scale-105 z-10 ";
+                }
+
+                if (isDoubt) {
+                    baseClass += "bg-amber-400 text-slate-900 border-2 border-amber-500 shadow-sm";
+                } else if (isAnswered) {
+                    baseClass += "bg-emerald-500 text-white shadow-sm";
+                } else {
+                    baseClass += "bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200";
+                }
+
+                btn.className = baseClass;
+                btn.innerHTML = isAnswered
+                    ? `${q.id}<span class="text-[9px] ml-0.5 opacity-90">(${userAnswers[idx]})</span>`
+                    : `${q.id}`;
+            });
+
+            const unansweredCount = QUESTIONS.length - answeredCount;
+            document.getElementById('count-answered').textContent = answeredCount;
+            document.getElementById('count-doubt').textContent = doubtCount;
+            document.getElementById('count-unanswered').textContent = unansweredCount;
+
+            // Update status Tombol Selesai Ujian
+            const btnFinish = document.getElementById('btn-finish-exam');
+            const finishIcon = document.getElementById('finish-icon');
+            const finishText = document.getElementById('finish-text');
+            const finishHint = document.getElementById('finish-hint');
+
+            finishText.textContent = `Selesai Ujian (${answeredCount}/${QUESTIONS.length})`;
+
+            if (unansweredCount === 0) {
+                btnFinish.className = "w-full py-3.5 px-4 rounded-2xl font-display font-bold text-base bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-lg shadow-emerald-500/30 transition flex items-center justify-center gap-2 cursor-pointer";
+                finishIcon.className = "fas fa-check-circle";
+                finishHint.className = "text-xs text-center text-emerald-600 font-semibold";
+                finishHint.textContent = "Semua soal telah dijawab! Klik untuk mengumpulkan.";
+            } else {
+                btnFinish.className = "w-full py-3.5 px-4 rounded-2xl font-display font-bold text-base bg-slate-300 text-slate-500 cursor-not-allowed transition flex items-center justify-center gap-2";
+                finishIcon.className = "fas fa-lock";
+                finishHint.className = "text-xs text-center text-rose-500 font-medium";
+                finishHint.textContent = `*Masih ada ${unansweredCount} soal belum dijawab. Tidak bisa selesai.`;
+            }
+        }
+
+        function toggleMobileNav() {
+            const sidebar = document.getElementById('nav-sidebar');
+            sidebar.classList.toggle('hidden');
+            if (!sidebar.classList.contains('hidden')) {
+                sidebar.classList.add('fixed', 'inset-x-4', 'top-20', 'z-40', 'lg:static');
+            }
+        }
+
+        // ==================== VALIDASI & PENYELESAIAN UJIAN ====================
+        function attemptFinishExam() {
+            const unansweredIndices = [];
+            userAnswers.forEach((ans, idx) => {
+                if (ans === null) unansweredIndices.push(idx + 1);
+            });
+
+            // Jika ada soal yang belum dikerjakan, TIDAK BISA klik selesai
+            if (unansweredIndices.length > 0) {
+                const previewNums = unansweredIndices.slice(0, 5).join(', ') + (unansweredIndices.length > 5 ? ', ...' : '');
+                showToast(`Belum bisa selesai! Masih ada ${unansweredIndices.length} soal kosong (No: ${previewNums}).`, 'error');
+                // Arahkan otomatis ke soal pertama yang belum dijawab
+                renderQuestion(unansweredIndices[0] - 1);
+                return;
+            }
+
+            // Cek jika masih ada tanda ragu-ragu
+            const doubtCount = doubtFlags.filter(Boolean).length;
+            const doubtWarning = doubtCount > 0
+                ? `<br><span class="text-amber-600 font-bold">Catatan: Kamu masih menandai ${doubtCount} soal sebagai Ragu-ragu.</span>`
+                : '';
+
+            openModal({
+                title: "Kumpulkan Jawaban Ujian?",
+                desc: `Semua 30 soal sudah terjawab. Setelah dikumpulkan, jawaban tidak dapat diubah lagi.${doubtWarning}`,
+                icon: "fa-paper-plane",
+                onConfirm: finalizeExam
+            });
+        }
+
+        function finalizeExam() {
+            if (examFinished) return;
+            examFinished = true;
+            clearInterval(timerInterval);
+            studentData.tanggalSelesai = getFormattedDateTime();
+
+            // Hitung Skor sesuai Kunci Jawaban
+            let correctCount = 0;
+            QUESTIONS.forEach((q, idx) => {
+                if (userAnswers[idx] === q.answer) {
+                    correctCount++;
+                }
+            });
+
+            const wrongCount = QUESTIONS.length - correctCount;
+            const finalScore = Math.round((correctCount / QUESTIONS.length) * 100);
+
+            let grade = "Perlu Bimbingan";
+            if (finalScore >= 90) grade = "Sangat Baik (A)";
+            else if (finalScore >= 80) grade = "Baik (B)";
+            else if (finalScore >= 70) grade = "Cukup (C)";
+
+            // Isi Data ke Halaman Hasil
+            document.getElementById('result-score-100').textContent = finalScore;
+            document.getElementById('result-raw-score').textContent = `Skor: ${correctCount} / ${QUESTIONS.length}`;
+            document.getElementById('res-nama').textContent = studentData.nama;
+            document.getElementById('res-absen').textContent = studentData.absen;
+            document.getElementById('res-kelas').textContent = studentData.kelas;
+            document.getElementById('res-tanggal').textContent = studentData.tanggalSelesai;
+
+            document.getElementById('stat-correct').textContent = correctCount;
+            document.getElementById('stat-wrong').textContent = wrongCount;
+            document.getElementById('stat-grade').textContent = grade;
+
+            renderGoogleFormReview();
+
+            document.getElementById('exam-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==================== RENDER HASIL LENGKAP ALA GOOGLE FORM ====================
+        function renderGoogleFormReview() {
+            const container = document.getElementById('review-list');
+            container.innerHTML = '';
+
+            QUESTIONS.forEach((q, idx) => {
+                const userAns = userAnswers[idx];
+                const isCorrect = userAns === q.answer;
+                const illustrationHTML = ILLUSTRATIONS[q.id] || "";
+
+                const borderTopColor = isCorrect ? 'border-emerald-500' : 'border-rose-500';
+                const statusBadge = isCorrect
+                    ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold"><i class="fas fa-check-circle"></i> Benar (+1)</span>`
+                    : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold"><i class="fas fa-times-circle"></i> Salah (0)</span>`;
+
+                let optionsHTML = '';
+                ['A', 'B', 'C', 'D'].forEach(letter => {
+                    const isUserChoice = userAns === letter;
+                    const isKeyAnswer = q.answer === letter;
+
+                    let itemClass = "p-3.5 rounded-2xl border-2 flex items-center justify-between gap-3 text-sm ";
+                    let badgeRight = "";
+
+                    if (isKeyAnswer && isUserChoice) {
+                        itemClass += "bg-emerald-50 border-emerald-500 text-emerald-900 font-bold";
+                        badgeRight = `<span class="text-xs font-bold text-emerald-600 shrink-0"><i class="fas fa-check mr-1"></i>Jawabanmu (Benar)</span>`;
+                    } else if (isKeyAnswer) {
+                        itemClass += "bg-emerald-50/70 border-emerald-400 text-emerald-900 font-semibold";
+                        badgeRight = `<span class="text-xs font-bold text-emerald-600 shrink-0"><i class="fas fa-key mr-1"></i>Kunci Jawaban</span>`;
+                    } else if (isUserChoice) {
+                        itemClass += "bg-rose-50 border-rose-400 text-rose-900 font-semibold";
+                        badgeRight = `<span class="text-xs font-bold text-rose-600 shrink-0"><i class="fas fa-times mr-1"></i>Jawabanmu</span>`;
+                    } else {
+                        itemClass += "bg-slate-50/60 border-slate-200 text-slate-600";
+                    }
+
+                    optionsHTML += `
+                        <div class="${itemClass}">
+                            <div class="flex items-center gap-3">
+                                <span class="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${isKeyAnswer ? 'bg-emerald-500 text-white' : (isUserChoice ? 'bg-rose-500 text-white' : 'bg-slate-200 text-slate-700')}">
+                                    ${letter}
+                                </span>
+                                <span>${q.options[letter]}</span>
+                            </div>
+                            ${badgeRight}
+                        </div>
+                    `;
+                });
+
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-3xl shadow-md border-l-8 ${borderTopColor} p-5 sm:p-7 space-y-4`;
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-display font-bold text-base text-slate-700">Pertanyaan No. ${q.id}</span>
+                        ${statusBadge}
+                    </div>
+                    <p class="font-semibold text-slate-800 text-base leading-relaxed">${q.question}</p>
+                    ${illustrationHTML}
+                    <div class="space-y-2.5 pt-2">
+                        ${optionsHTML}
+                    </div>
+                    <div class="pt-2 text-xs font-bold text-slate-500 flex flex-wrap gap-4">
+                        <span>Jawaban Siswa: <strong class="${isCorrect ? 'text-emerald-600' : 'text-rose-600'}">${userAns || 'Kosong'}</strong></span>
+                        <span>Kunci Jawaban: <strong class="text-emerald-600">${q.answer}. ${q.options[q.answer]}</strong></span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // ==================== DOWNLOAD HASIL UJIAN PDF DENGAN TABEL ====================
+        function downloadPDF() {
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('p', 'mm', 'a4');
+
+                // Header Banner PDF
+                doc.setFillColor(79, 70, 229); // Indigo
+                doc.rect(0, 0, 210, 34, 'F');
+
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(16);
+                doc.setFont("helvetica", "bold");
+                doc.text("HASIL PENILAIAN SUMATIF AKHIR SEMESTER (PSAS)", 105, 14, { align: "center" });
+
+                doc.setFontSize(11);
+                doc.setFont("helvetica", "normal");
+                doc.text("Mata Pelajaran: Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK) - Kelas VI", 105, 22, { align: "center" });
+
+                // Hitung nilai
+                let correctCount = 0;
+                QUESTIONS.forEach((q, idx) => {
+                    if (userAnswers[idx] === q.answer) correctCount++;
+                });
+                const finalScore = Math.round((correctCount / QUESTIONS.length) * 100);
+
+                // Tabel Identitas Siswa & Nilai
+                doc.autoTable({
+                    startY: 40,
+                    head: [['DATA IDENTITAS SISWA', 'KETERANGAN', 'HASIL EVALUASI', 'NILAI']],
+                    body: [
+                        ['Nama Lengkap', studentData.nama, 'Jumlah Soal', `${QUESTIONS.length} Soal`],
+                        ['Nomor Absen', studentData.absen, 'Jawaban Benar', `${correctCount} Soal`],
+                        ['Kelas', studentData.kelas, 'Jawaban Salah', `${QUESTIONS.length - correctCount} Soal`],
+                        ['Waktu Selesai', studentData.tanggalSelesai, 'NILAI AKHIR', `${finalScore} / 100`]
+                    ],
+                    theme: 'grid',
+                    headStyles: { fillColor: [14, 165, 233], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+                    bodyStyles: { fontSize: 9, textColor: [30, 41, 59] },
+                    columnStyles: {
+                        0: { fontStyle: 'bold', fillColor: [248, 250, 252], width: 35 },
+                        2: { fontStyle: 'bold', fillColor: [248, 250, 252], width: 35 },
+                        3: { fontStyle: 'bold' }
+                    }
+                });
+
+                // Tabel Rincian Jawaban Per Soal
+                const tableRows = QUESTIONS.map((q, idx) => {
+                    const uAns = userAnswers[idx] || '-';
+                    const isRight = uAns === q.answer;
+                    const shortQ = q.question.replace("Perhatikan gambar di bawah ini! ", "");
+                    return [
+                        q.id,
+                        shortQ,
+                        `${uAns}. ${uAns !== '-' ? q.options[uAns] : 'Kosong'}`,
+                        `${q.answer}. ${q.options[q.answer]}`,
+                        isRight ? 'BENAR' : 'SALAH'
+                    ];
+                });
+
+                doc.autoTable({
+                    startY: doc.lastAutoTable.finalY + 8,
+                    head: [['No', 'Pertanyaan Soal', 'Jawaban Siswa', 'Kunci Jawaban', 'Status']],
+                    body: tableRows,
+                    theme: 'striped',
+                    headStyles: { fillColor: [79, 70, 229], textColor: 255, fontStyle: 'bold', fontSize: 8.5, halign: 'center' },
+                    bodyStyles: { fontSize: 8, textColor: [30, 41, 59], valign: 'middle' },
+                    columnStyles: {
+                        0: { halign: 'center', cellWidth: 10, fontStyle: 'bold' },
+                        1: { cellWidth: 74 },
+                        2: { cellWidth: 42 },
+                        3: { cellWidth: 42 },
+                        4: { halign: 'center', cellWidth: 18, fontStyle: 'bold' }
+                    },
+                    didParseCell: function(data) {
+                        if (data.section === 'body' && data.column.index === 4) {
+                            if (data.cell.raw === 'BENAR') {
+                                data.cell.styles.textColor = [22, 163, 74];
+                            } else {
+                                data.cell.styles.textColor = [225, 29, 72];
+                            }
+                        }
+                    }
+                });
+
+                // Simpan PDF
+                const safeName = studentData.nama.replace(/[^a-zA-Z0-9]/g, '_');
+                doc.save(`Hasil_PSAS_PJOK_Kelas6_${safeName}.pdf`);
+                showToast('File PDF berhasil diunduh!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal membuat PDF. Silakan coba lagi.', 'error');
+            }
+        }
+    </script>
+</body>
+</html>
